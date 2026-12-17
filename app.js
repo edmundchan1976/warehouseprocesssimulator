@@ -595,14 +595,112 @@ function rectBoundaryPoint(cx, cy, halfW, halfH, dx, dy) {
   return { x: cx + dx * scale, y: cy + dy * scale };
 }
 
-function deleteElementById(id) {
-  state.elements = state.elements.filter((e) => e.id !== id);
-  state.connections = state.connections.filter((c) => c.from !== id && c.to !== id);
-  if (state.selectedId === id) state.selectedId = null;
-  multiSel.delete(id);
-  inspector.innerHTML = '<p class="hint">Click an element on the canvas to edit it.</p>';
-  render(); renderTray();
+function deleteElementById(id) { deleteElements([id]); }
+
+// ---------------------------------------------------------------------------
+// Delete (Delete/Backspace key, right-click menu, inspector button) with
+// undo (Ctrl+Z) and redo (Ctrl+Y or Ctrl+Shift+Z). Undo puts back exactly what
+// was removed -- the elements and their connections -- without touching any
+// other change made since.
+// ---------------------------------------------------------------------------
+var undoStack = [];
+var redoStack = [];
+const UNDO_LIMIT = 50;
+
+function removeElements(ids) {
+  const set = new Set(ids);
+  const elements = state.elements.map((el, i) => ({ el, i })).filter((x) => set.has(x.el.id));
+  if (!elements.length) return null;
+  const connections = state.connections.map((c, i) => ({ c, i })).filter((x) => set.has(x.c.from) || set.has(x.c.to));
+  state.elements = state.elements.filter((e) => !set.has(e.id));
+  state.connections = state.connections.filter((c) => !set.has(c.from) && !set.has(c.to));
+  const names = elements.map((x) => x.el.name);
+  return { elements, connections, label: names.length === 1 ? `"${names[0]}"` : `${names.length} elements` };
 }
+
+function putBack(entry) {
+  const els = [...entry.elements].sort((a, b) => a.i - b.i);
+  els.forEach(({ el, i }) => { if (!state.elements.some((e) => e.id === el.id)) state.elements.splice(Math.min(i, state.elements.length), 0, el); });
+  const exists = (id) => state.elements.some((e) => e.id === id);
+  [...entry.connections].sort((a, b) => a.i - b.i).forEach(({ c, i }) => {
+    if (exists(c.from) && exists(c.to) && !state.connections.some((x) => x.from === c.from && x.to === c.to)) state.connections.splice(Math.min(i, state.connections.length), 0, c);
+  });
+  return els.map((x) => x.el.id);
+}
+
+function afterDeleteOrRestore(selectIds) {
+  multiSel = new Set(selectIds);
+  state.selectedId = null;
+  renderTray();
+  if (multiSel.size) afterSelectionChange();
+  else { inspector.innerHTML = '<p class="hint">Click an element on the canvas to edit it.</p>'; render(); }
+  if (typeof scheduleStatus === 'function') scheduleStatus();
+}
+
+function deleteElements(ids) {
+  const entry = removeElements(ids);
+  if (!entry) return;
+  undoStack.push(entry);
+  if (undoStack.length > UNDO_LIMIT) undoStack.shift();
+  redoStack = [];
+  afterDeleteOrRestore([]);
+  showToast(`Deleted ${entry.label}.`, 'Undo (Ctrl+Z)', undoDelete);
+}
+
+function undoDelete() {
+  const entry = undoStack.pop();
+  if (!entry) { showToast('Nothing to undo.'); return; }
+  const ids = putBack(entry);
+  redoStack.push({ ids, label: entry.label });
+  afterDeleteOrRestore(ids);
+  showToast(`Restored ${entry.label}.`, 'Redo (Ctrl+Y)', redoDelete);
+}
+
+function redoDelete() {
+  const r = redoStack.pop();
+  if (!r) { showToast('Nothing to redo.'); return; }
+  const entry = removeElements(r.ids);
+  if (!entry) return;
+  undoStack.push(entry);
+  afterDeleteOrRestore([]);
+  showToast(`Deleted ${entry.label} again.`, 'Undo (Ctrl+Z)', undoDelete);
+}
+
+function clearUndoHistory() { undoStack = []; redoStack = []; }
+
+let toastTimer = 0;
+function showToast(message, actionLabel, action) {
+  let t = document.getElementById('toast');
+  if (!t) { t = document.createElement('div'); t.id = 'toast'; t.setAttribute('role', 'status'); document.body.appendChild(t); }
+  t.innerHTML = `<span>${escapeAttr(message)}</span>${actionLabel ? `<button type="button">${escapeAttr(actionLabel)}</button>` : ''}`;
+  if (actionLabel) t.querySelector('button').addEventListener('click', () => { hide(); action(); });
+  t.classList.add('show');
+  function hide() { t.classList.remove('show'); }
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(hide, 6000);
+}
+
+const TEXT_INPUT_TYPES = new Set(['text', 'number', 'search', 'email', 'password', 'url', 'tel', 'date', 'time', 'datetime-local', 'month', 'week', '']);
+function isTextEntry(t) {
+  if (!t) return false;
+  if (t.isContentEditable || t.tagName === 'TEXTAREA' || t.tagName === 'SELECT') return true;
+  return t.tagName === 'INPUT' && TEXT_INPUT_TYPES.has((t.getAttribute('type') || '').toLowerCase());
+}
+document.addEventListener('keydown', (e) => {
+  if (isTextEntry(e.target)) return; // typing in a field keeps the browser's own keys
+  if (document.getElementById('modalOverlay').classList.contains('open')) return;
+  const mod = e.ctrlKey || e.metaKey;
+  const k = e.key.toLowerCase();
+  if (mod && !e.shiftKey && k === 'z') { e.preventDefault(); undoDelete(); return; }
+  if (mod && (k === 'y' || (e.shiftKey && k === 'z'))) { e.preventDefault(); redoDelete(); return; }
+  if (!mod && !e.altKey && (e.key === 'Delete' || e.key === 'Backspace')) {
+    const ids = multiSel.size ? [...multiSel] : state.selectedId ? [state.selectedId] : [];
+    if (!ids.length) return;
+    e.preventDefault();
+    closeContextMenu();
+    deleteElements(ids);
+  }
+});
 
 function duplicateElement(el) {
   state.counters[el.type] = (state.counters[el.type] || 0) + 1;
@@ -757,7 +855,7 @@ function afterSelectionChange() {
   const names = state.elements.filter((x) => multiSel.has(x.id)).map((x) => escapeAttr(x.name));
   inspector.innerHTML = `<p><strong>${multiSel.size} elements selected</strong></p>
     <p class="hint">${names.join(', ')}</p>
-    <p class="hint">Drag any of them to move them all together. Shift-click to add or remove one; click empty space or press Esc to clear.</p>`;
+    <p class="hint">Drag any of them to move them all together. Shift-click to add or remove one; click empty space or press Esc to clear. Press Delete to remove them (Ctrl+Z undoes it).</p>`;
   render();
 }
 
@@ -2006,6 +2104,7 @@ function loadModelIntoCanvas(model, sourceLabel) {
     document.getElementById('modelCheck').innerHTML = `<p class="hint"><b>Couldn't load ${escapeAttr(sourceLabel)}:</b></p><ul>${check.errors.slice(0, 10).map((m) => `<li class="err">${escapeAttr(m)}</li>`).join('')}</ul>`;
     return false;
   }
+  clearUndoHistory();
   const converted = stateFromModel(model);
   setCurrentCloudItem(null);
 
@@ -3067,6 +3166,7 @@ document.getElementById('emptyBuildBtn').addEventListener('click', () => { addEl
 document.getElementById('newBlankBtn').addEventListener('click', () => {
   if (state.elements.length && !confirmReplace()) return;
   state.elements = []; state.connections = []; state.resources = [];
+  clearUndoHistory();
   for (const k of Object.keys(state.counters)) state.counters[k] = 0;
   state.selectedId = null; multiSel = new Set(); state.modelName = null;
   setCurrentCloudItem(null);

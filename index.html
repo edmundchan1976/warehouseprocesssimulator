@@ -103,6 +103,9 @@
   #helpBox p, #helpBox li { font-size: 13px; line-height: 1.5; margin: 0 0 6px; }
   #helpBox ol, #helpBox ul { margin: 0 0 6px; padding-left: 20px; }
   #emptyState p.privacy { margin: 14px 0 0; font-size: 12px; }
+  #toast { position: fixed; left: 50%; bottom: 56px; transform: translate(-50%, 20px); opacity: 0; pointer-events: none; transition: opacity .15s, transform .15s; background: #2c2c2a; color: #fff; border-radius: 8px; padding: 8px 10px 8px 14px; font-size: 13px; display: flex; align-items: center; gap: 12px; z-index: 1000; box-shadow: 0 4px 14px rgba(0,0,0,.25); }
+  #toast.show { opacity: 1; transform: translate(-50%, 0); pointer-events: auto; }
+  #toast button { background: transparent; border: 1px solid rgba(255,255,255,.5); color: #fff; height: 26px; padding: 0 10px; font-size: 12px; border-radius: 5px; cursor: pointer; }
   #standaloneTag { margin-left: auto; font-size: 11px; color: var(--muted); display: none; }
   .cloud-item { border: 1px solid var(--border); border-radius: 6px; padding: 6px 8px; margin-bottom: 6px; background: white; font-size: 12px; }
   .cloud-item.current { border-color: var(--accent); }
@@ -366,7 +369,7 @@
         </div>
         <details style="margin-top:10px;">
           <summary class="hint" style="cursor:pointer;">Canvas tips</summary>
-          <p class="hint">Move several at once: drag a box around them on empty canvas (or Shift-click each one), then drag any one of them. Scroll the canvas: hold Space and drag, or drag with the middle mouse button. Right-click an element to duplicate or delete it.</p>
+          <p class="hint">Move several at once: drag a box around them on empty canvas (or Shift-click each one), then drag any one of them. Scroll the canvas: hold Space and drag, or drag with the middle mouse button. Right-click an element to duplicate or delete it. Delete a selected element (or several) with the Delete key; Ctrl+Z undoes it and Ctrl+Y redoes it.</p>
         </details>
       </div>
     </details>

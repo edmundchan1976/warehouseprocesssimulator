@@ -90,6 +90,8 @@ Under **5 Save & share**:
 ## Tips
 
 - Keep one baseline per site and give each scenario a clear name.
+- Select an element (or several) and press **Delete** to remove it. **Ctrl+Z**
+  undoes a deletion and **Ctrl+Y** redoes it.
 - Right-click an element to duplicate or delete it. Drag a box on empty
   canvas to select several elements and move them together.
 - **▲ Hide** (top right) hides the top bar for more room. Run stays available
