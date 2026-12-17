@@ -98,6 +98,11 @@
   #accountBar.on { display: flex; }
   #experimentalBanner { flex-shrink: 0; display: flex; align-items: center; gap: 10px; padding: 4px 16px; background: #fff4ce; border-bottom: 1px solid #e0b84c; color: #5c4400; font-size: 12px; line-height: 1.3; }
   #experimentalBanner strong { background: #c27c00; color: #fff; padding: 2px 8px; border-radius: 3px; letter-spacing: .06em; font-size: 11px; white-space: nowrap; }
+  #experimentalBanner .banner-link { margin-left: auto; background: none; border: none; padding: 0; height: auto; color: #5c4400; font-size: 12px; font-weight: 600; text-decoration: underline; cursor: pointer; white-space: nowrap; }
+  #helpBox h4 { margin: 14px 0 4px; font-size: 13px; }
+  #helpBox p, #helpBox li { font-size: 13px; line-height: 1.5; margin: 0 0 6px; }
+  #helpBox ol, #helpBox ul { margin: 0 0 6px; padding-left: 20px; }
+  #emptyState p.privacy { margin: 14px 0 0; font-size: 12px; }
   #standaloneTag { margin-left: auto; font-size: 11px; color: var(--muted); display: none; }
   .cloud-item { border: 1px solid var(--border); border-radius: 6px; padding: 6px 8px; margin-bottom: 6px; background: white; font-size: 12px; }
   .cloud-item.current { border-color: var(--accent); }
@@ -217,6 +222,7 @@
 
   /* sample picker */
   #modalBox.wide { width: min(860px, 94vw); }
+  #modalBox.help { width: min(560px, 94vw); }
   .sample-group { margin-bottom: 14px; }
   .sample-group h4 { margin: 0 0 2px; font-size: 13px; }
   .sample-group .note { font-size: 11px; color: var(--muted); margin: 0 0 8px; }
@@ -241,6 +247,7 @@
 <div id="experimentalBanner" role="note">
   <strong>EXPERIMENTAL</strong>
   <span>This is a test version of the Warehouse Simulator. Features may change and saved models may be lost &mdash; keep your own copies, and don't store confidential data.</span>
+  <button type="button" class="banner-link" id="helpBtn">How this works &amp; your data</button>
 </div>
 <div id="topBarCollapsed">
   <strong>Warehouse Simulator</strong>
@@ -325,7 +332,7 @@
         <input type="file" id="importXlsxInput" accept=".xlsx,.xlsm,.xls" hidden />
         <label class="field-inline" style="margin-top:8px;"><input type="checkbox" id="xlsxRunAfter" checked style="width:auto;" /> Run as soon as a file is opened</label>
         <p class="sub">Excel templates</p>
-        <p class="hint" style="margin:0;"><a href="templates/warehouse-model-template-BLANK.xlsx" download>Blank template</a> &middot; <a href="templates/warehouse-model-template-EXAMPLE.xlsx" download>Filled-in example</a><br>Fill one in, then use <i>Open a file</i>. A results workbook from this tool works as a template too.</p>
+        <p class="hint" style="margin:0;"><a href="templates/warehouse-model-template-BLANK.xlsx" download>Blank template</a> &middot; <a href="templates/warehouse-model-template-EXAMPLE.xlsx" download>Filled-in example</a><br>Fill one in, then use <i>Open a file</i>. A results workbook from this tool works as a template too. Your file is read in your browser and never uploaded.</p>
         <select id="modelSelect" hidden><option value="">Choose a model…</option></select>
         <details style="margin-top:10px;">
           <summary class="hint" style="cursor:pointer;">Paste a model (JSON)</summary>
@@ -437,6 +444,7 @@
             <button class="secondary" id="emptyFileBtn" data-file-for="openAnyFileInput">Open a file (Excel or JSON)&hellip;</button>
             <button class="secondary" id="emptyBuildBtn">Build from scratch: add an Entrance</button>
           </div>
+          <p class="privacy">Files you open stay on your computer: they are read and simulated in your browser, never uploaded. <a href="#" data-help>How this works</a></p>
         </div>
       </div>
       <div id="stageZoomWrap">

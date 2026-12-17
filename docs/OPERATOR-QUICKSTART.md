@@ -9,6 +9,11 @@ You don't need to install anything. Use whichever of these suits you:
   from the web version: left panel, **5 Save & share**, *Download the
   standalone simulator*.)
 
+**Your files stay on your computer.** Files you open are read and simulated
+in your browser, never uploaded. Online accounts are still being tested; until
+they are live, keep your work by downloading it (step 5). Click **How this works
+& your data** in the yellow bar at the top of the page for a summary.
+
 ## Find your way around
 
 - **The step bar** (under the title) shows where you are:

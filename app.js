@@ -1900,7 +1900,7 @@ function openConfigModal(el) {
     closeModal();
   });
 }
-function closeModal() { modalOverlay.classList.remove('open'); modalBox.classList.remove('wide'); modalBox.innerHTML = ''; }
+function closeModal() { modalOverlay.classList.remove('open'); modalBox.classList.remove('wide', 'help'); modalBox.innerHTML = ''; }
 
 
 function renderCatalogListHtml(catalog) {
@@ -2725,6 +2725,46 @@ document.getElementById('signOutBtn').addEventListener('click', async () => {
   try { await api('POST', '/api/auth/logout'); } catch { /* signed out locally anyway */ }
   cloud.user = null;
   renderAccount();
+});
+
+// "How this works & your data": the things a user should know, in one place.
+function showHelp() {
+  const standalone = !!(window.__STANDALONE__ || location.protocol === 'file:');
+  const google = typeof GOOGLE_MODE !== 'undefined' && GOOGLE_MODE;
+  const serverCloud = !google && cloud.available;
+  const accounts = standalone
+    ? '<p>This is the standalone file: there are no accounts. Keep your work by downloading it (step 5).</p>'
+    : google
+      ? '<p><b>Online accounts are being tested and are not live yet.</b> If you sign in, models you save online are kept in the site owner\'s Google Drive: only you can open yours in this app, but the site owner can see them, and they may be deleted while testing. Keep your own copies.</p>'
+      : serverCloud
+        ? '<p>If you sign in, models you save online are kept on this server under your account.</p>'
+        : '<p><b>Online accounts are being tested and are not live yet.</b> Until they are, keep your work by downloading it (step 5), and open it again later with <i>Open a file</i>.</p>';
+  openSmallModal(`<div id="helpBox">
+    <h3>How this works &amp; your data <span class="test-tag">EXPERIMENTAL</span></h3>
+    <h4>Run your own warehouse</h4>
+    <ol>
+      <li>In <b>1 Start</b>, download the <b>Blank template</b> (or the <b>Filled-in example</b>) and fill it in with your process.</li>
+      <li>Click <b>Open a file (Excel or JSON)&hellip;</b> and choose it. It runs straight away.</li>
+      <li>Change things on the canvas, run again, and compare with a baseline (right panel).</li>
+      <li>Download your model and results in <b>5 Save &amp; share</b>.</li>
+    </ol>
+    <h4>Your files stay on your computer</h4>
+    <p>Files you open are read and simulated in your browser. They are not uploaded anywhere${google ? ' unless you choose to save them online' : ''}.</p>
+    <h4>Keeping your work</h4>
+    ${accounts}
+    <h4>If something is missing or wrong</h4>
+    <p>Everything that needs fixing (missing fields, settings, errors) is listed in the <b>Checklist</b> at the top of the right panel. Click <b>Show</b> or <b>Fix</b> next to an item to go to it. The <b>Next step</b> bar under the title always says what to do next.</p>
+    <h4>This is a test version</h4>
+    <p>Features may change. Don't put confidential data in it, and keep your own copies of important models.</p>
+    <div id="modalActions"><button id="modalCancel">Got it</button></div>
+  </div>`);
+  modalBox.classList.add('help');
+  document.getElementById('modalCancel').addEventListener('click', closeModal);
+}
+document.getElementById('helpBtn').addEventListener('click', showHelp);
+document.addEventListener('click', (e) => {
+  const a = e.target.closest && e.target.closest('[data-help]');
+  if (a) { e.preventDefault(); showHelp(); }
 });
 
 // Hosted without cloud storage (e.g. GitHub Pages before Google is set up):
