@@ -1,0 +1,13 @@
+{
+  "name": "warehouse-simulator",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Warehouse process simulator: web app with optional cloud accounts, plus a standalone single-file version. No dependencies.",
+  "type": "module",
+  "engines": { "node": ">=20" },
+  "scripts": {
+    "start": "node server.js",
+    "build": "node tools/build-standalone.mjs",
+    "test": "node tools/run-tests.mjs"
+  }
+}

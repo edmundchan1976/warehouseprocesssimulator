@@ -1,0 +1,35 @@
+{
+  "meta": { "name": "Bank Variation 1 (two tellers)" },
+  "control": { "timeUnits": 120, "numSimulations": 3000, "seed": 42 },
+  "resources": [],
+  "elements": [
+    {
+      "id": "door", "type": "Entrance", "name": "Door",
+      "arrival": { "mode": "distribution", "interarrival": { "dist": "Exp", "params": [2] }, "numPerArrival": 1 },
+      "outputs": [ { "to": "line" } ]
+    },
+    {
+      "id": "line", "type": "Buffer", "name": "Line",
+      "capacity": 8, "initial": { "dist": "Fixed", "params": [0] },
+      "outputs": [ { "to": "teller1", "groupSize": 1 }, { "to": "teller2", "groupSize": 1 } ],
+      "bufferTracking": true
+    },
+    {
+      "id": "teller1", "type": "WorkStation", "name": "Teller 1",
+      "workingTime": { "dist": "Nor", "params": [2.4, 0.5] },
+      "outputs": [ { "to": "served", "numOut": 1 } ],
+      "resources": []
+    },
+    {
+      "id": "teller2", "type": "WorkStation", "name": "Teller 2",
+      "workingTime": { "dist": "Nor", "params": [2.4, 0.5] },
+      "outputs": [ { "to": "served", "numOut": 1 } ],
+      "resources": []
+    },
+    {
+      "id": "served", "type": "Buffer", "name": "Served Customers",
+      "capacity": "Unlimited", "initial": { "dist": "Fixed", "params": [0] },
+      "outputs": []
+    }
+  ]
+}

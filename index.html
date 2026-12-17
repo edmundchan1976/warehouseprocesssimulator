@@ -1,0 +1,505 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<title>Warehouse Simulator</title>
+<style>
+  :root {
+    --bg: #ffffff; --panel: #f7f7f5; --border: #d8d6cd; --text: #1f1f1d;
+    --muted: #6b6a64; --accent: #185fa5;
+    --blue-bg: #e6f1fb; --blue-fg: #0c447c;
+    --teal-bg: #e1f5ee; --teal-fg: #085041;
+    --purple-bg: #eeedfe; --purple-fg: #3c3489;
+    --coral-bg: #faece7; --coral-fg: #993c1d;
+  }
+  * { box-sizing: border-box; }
+  html, body { height: 100%; margin: 0; }
+  body { font-family: -apple-system, Arial, sans-serif; background: var(--bg); color: var(--text); display: flex; flex-direction: column; }
+  header { padding: 10px 20px; border-bottom: 1px solid var(--border); display: flex; align-items: center; gap: 14px; flex-wrap: wrap; }
+  header h1 { font-size: 15px; font-weight: 600; margin: 0; white-space: nowrap; }
+  #topBarCollapsed { display: none; padding: 4px 20px; border-bottom: 1px solid var(--border); align-items: center; gap: 10px; font-size: 13px; }
+  body.top-collapsed header { display: none; }
+  body.top-collapsed #topBarCollapsed { display: flex; }
+  select, input, button { font: inherit; padding: 6px 10px; border: 1px solid var(--border); border-radius: 6px; background: white; font-size: 13px; }
+  button { cursor: pointer; background: var(--accent); color: white; border-color: var(--accent); }
+  button:hover { opacity: 0.9; }
+  button.secondary { background: white; color: var(--text); border-color: var(--border); }
+  button.small { padding: 4px 8px; font-size: 12px; }
+  .controls { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+  .controls label { font-size: 11px; color: var(--muted); display: flex; flex-direction: column; gap: 2px; }
+  .divider { width: 1px; align-self: stretch; background: var(--border); }
+  main { display: flex; flex: 1 1 auto; min-height: 0; }
+  #vsmPanel { flex: 0 0 auto; height: 300px; border-top: 1px solid var(--border); display: flex; flex-direction: column; }
+  #vsmPanel.collapsed { height: 34px; }
+  #vsmPanelHeader { display: flex; align-items: center; gap: 8px; padding: 6px 20px; border-bottom: 1px solid var(--border); flex-shrink: 0; }
+  #vsmPanelHeader strong { font-size: 12px; }
+  #vsmScrollArea { flex: 1; overflow: auto; padding: 12px 20px; min-height: 0; }
+  #vsmPanel.collapsed #vsmScrollArea { display: none; }
+  #vsmZoomWrap { transform-origin: top left; }
+  #sidebar { width: 220px; flex-shrink: 0; border-right: 1px solid var(--border); padding: 14px; overflow-y: auto; transition: width 0.15s ease; }
+  .panel-inner { zoom: var(--pz, 1); }
+  .resizer { width: 6px; flex-shrink: 0; cursor: col-resize; background: transparent; position: relative; z-index: 5; margin: 0 -3px; touch-action: none; }
+  .resizer:hover, .resizer.dragging { background: rgba(55,138,221,0.35); }
+  #sidebar.collapsed { width: 0; padding: 0; overflow: hidden; border-right: none; }
+  #canvasWrap { flex: 1; overflow: auto; position: relative; background: #f0efe9; min-width: 0; }
+  #stage { position: relative; cursor: crosshair; }
+  #stage.pan-ready { cursor: grab; }
+  #stage.panning { cursor: grabbing; }
+  .context-menu { position: fixed; background: var(--panel); border: 1px solid var(--border); border-radius: 8px; box-shadow: 0 4px 14px rgba(0,0,0,0.18); padding: 4px; z-index: 300; display: flex; flex-direction: column; min-width: 130px; }
+  .context-menu button { background: none; border: none; text-align: left; padding: 7px 10px; font-size: 12px; border-radius: 5px; cursor: pointer; color: var(--text); }
+  .context-menu button:hover { background: var(--bg); }
+  .context-menu button[data-action="delete"] { color: #a32d2d; }
+  #resultsPanel { width: 340px; flex-shrink: 0; border-left: 1px solid var(--border); padding: 14px; overflow-y: auto; transition: width 0.15s ease; }
+  #resultsPanel.collapsed { width: 0; padding: 0; overflow: hidden; border-left: none; }
+  #panelToggle { position: relative; }
+  #stageZoomWrap { position: relative; }
+  h2 { font-size: 11px; text-transform: uppercase; letter-spacing: 0.04em; color: var(--muted); margin: 16px 0 8px; }
+  h2:first-child { margin-top: 0; }
+  .palette-btn { display: flex; align-items: center; gap: 8px; width: 100%; justify-content: flex-start; padding: 6px 10px; margin-bottom: 5px; }
+  .tray-chip { display: flex; align-items: center; gap: 6px; padding: 6px 8px; border: 1px dashed var(--border); border-radius: 6px; margin-bottom: 5px; cursor: grab; font-size: 12px; background: white; }
+  .tray-chip:active { cursor: grabbing; }
+  .hint { font-size: 11px; color: var(--muted); line-height: 1.5; }
+  #inspector { font-size: 12px; }
+  #inspector input:not([type=range]) { width: 100%; margin-top: 4px; margin-bottom: 8px; }
+  #inspector label { display: block; font-size: 11px; color: var(--muted); margin-top: 8px; }
+  .node-label { pointer-events: none; user-select: none; }
+  #calibratePanel { position: absolute; background: white; border: 1px solid var(--border); border-radius: 8px; padding: 10px; box-shadow: 0 2px 8px rgba(0,0,0,0.15); font-size: 12px; z-index: 20; }
+  #calibratePanel input { width: 80px; }
+  #jsonOut { width: 100%; height: 160px; font-family: monospace; font-size: 11px; }
+  .output-row { display: flex; align-items: center; gap: 6px; font-size: 12px; margin-bottom: 6px; padding: 4px 6px; background: var(--panel); border-radius: 6px; }
+  .output-row input { width: 60px !important; margin: 0 !important; }
+  .output-row .tgt { flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  #modalOverlay { position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.35); display: none; align-items: center; justify-content: center; z-index: 100; }
+  #modalOverlay.open { display: flex; }
+  #modalBox { background: white; border-radius: 10px; padding: 20px; width: 360px; max-height: 80vh; overflow-y: auto; font-size: 13px; }
+  #modalBox h3 { margin: 0 0 12px; font-size: 14px; }
+  .test-tag { background: #c27c00; color: #fff; font-size: 10px; padding: 1px 6px; border-radius: 3px; letter-spacing: .06em; vertical-align: middle; }
+  #accountsSoonBtn { color: var(--muted); }
+  #modalBox label { display: block; font-size: 11px; color: var(--muted); margin-top: 10px; }
+  #modalBox input, #modalBox select { width: 100%; margin-top: 3px; }
+  #modalBox .row2 { display: flex; gap: 8px; }
+  #modalBox .row2 > div { flex: 1; }
+  #statTooltip { position: fixed; display: none; max-width: 320px; background: #1f1f1d; color: white; font-size: 12px; line-height: 1.5; padding: 10px 12px; border-radius: 8px; white-space: pre-wrap; z-index: 200; pointer-events: none; box-shadow: 0 4px 14px rgba(0,0,0,0.25); }
+  [data-explain] { cursor: help; }
+  #modalActions { margin-top: 16px; display: flex; gap: 8px; justify-content: flex-end; }
+  .catalog-category { margin-bottom: 10px; }
+  .catalog-category h4 { margin: 10px 0 4px; font-size: 12px; color: var(--muted); }
+  .catalog-row { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 4px 0; border-bottom: 1px solid var(--border); }
+  .catalog-row-text { font-size: 12px; flex: 1; }
+  table.results { border-collapse: collapse; width: 100%; font-size: 11px; margin-bottom: 16px; }
+  table.results th, table.results td { text-align: left; padding: 3px 5px; border-bottom: 1px solid var(--border); }
+  #valueStream { display: block; }
+  table.results th { color: var(--muted); font-weight: 600; font-size: 10px; text-transform: uppercase; }
+  .validation-row { display: flex; justify-content: space-between; gap: 8px; padding: 2px 0; font-size: 11px; }
+  .badge { font-size: 10px; padding: 1px 5px; border-radius: 4px; font-weight: 600; }
+  .badge.pass { background: #c0dd97; color: #173404; }
+  .badge.fail { background: #f7c1c1; color: #501313; }
+  #accountBar { margin-left: auto; display: none; align-items: center; gap: 8px; font-size: 12px; }
+  #accountBar.on { display: flex; }
+  #experimentalBanner { flex-shrink: 0; display: flex; align-items: center; gap: 10px; padding: 4px 16px; background: #fff4ce; border-bottom: 1px solid #e0b84c; color: #5c4400; font-size: 12px; line-height: 1.3; }
+  #experimentalBanner strong { background: #c27c00; color: #fff; padding: 2px 8px; border-radius: 3px; letter-spacing: .06em; font-size: 11px; white-space: nowrap; }
+  #standaloneTag { margin-left: auto; font-size: 11px; color: var(--muted); display: none; }
+  .cloud-item { border: 1px solid var(--border); border-radius: 6px; padding: 6px 8px; margin-bottom: 6px; background: white; font-size: 12px; }
+  .cloud-item.current { border-color: var(--accent); }
+  .cloud-item .meta { font-size: 10px; color: var(--muted); }
+  .cloud-item .acts { display: flex; gap: 4px; flex-wrap: wrap; margin-top: 4px; }
+  .cloud-item .acts button { padding: 2px 6px; font-size: 11px; }
+  .row-btns { display: flex; gap: 6px; flex-wrap: wrap; margin-top: 4px; }
+  #baselineStatus { font-size: 12px; margin-bottom: 4px; }
+  table.compare { width: 100%; border-collapse: collapse; font-size: 11px; margin-top: 6px; }
+  table.compare th, table.compare td { text-align: right; padding: 3px 4px; border-bottom: 1px solid var(--border); }
+  table.compare th:first-child, table.compare td:first-child { text-align: left; }
+  table.compare th { color: var(--muted); font-weight: 600; font-size: 10px; text-transform: uppercase; }
+  .chg.better { color: #2f6b0e; font-weight: 600; }
+  .chg.worse { color: #a32d2d; font-weight: 600; }
+  .chg.changed { color: #6a4a00; }
+  .chg.same { color: var(--muted); }
+  #modalBox .err { color: #a32d2d; font-size: 12px; margin-top: 8px; }
+
+  /* ---------- Layout and alignment (UX pass) ---------- */
+  :root { --ctl-h: 30px; --ctl-h-sm: 26px; --ok: #2f6b0e; --ok-bg: #e7f3d9; --warn: #7a5200; --warn-bg: #fdf1d6; --err: #a32d2d; --err-bg: #fbe3e3; }
+  select, input:not([type=checkbox]):not([type=radio]):not([type=range]):not([type=file]), button { height: var(--ctl-h); line-height: 1; }
+  button.small, select.small { height: var(--ctl-h-sm); }
+  textarea { font: inherit; border: 1px solid var(--border); border-radius: 6px; padding: 6px; }
+  button:disabled { opacity: 0.5; cursor: default; }
+  button.primary-lg { font-weight: 600; padding: 0 16px; }
+  input.invalid, select.invalid { border-color: var(--err); background: var(--err-bg); }
+
+  header { padding: 8px 16px; gap: 0; align-items: flex-end; flex-wrap: wrap; row-gap: 8px; }
+  header .brand { display: flex; align-items: center; height: var(--ctl-h); margin-right: 16px; }
+  header .group { display: flex; align-items: flex-end; gap: 8px; padding: 0 14px; border-left: 1px solid var(--border); }
+  header .group:first-of-type { border-left: none; padding-left: 0; }
+  .field { display: flex; flex-direction: column; gap: 3px; font-size: 11px; color: var(--muted); }
+  .field-inline { display: flex; align-items: center; gap: 6px; font-size: 12px; color: var(--text); }
+  .status-text { font-size: 11px; color: var(--muted); height: var(--ctl-h); display: flex; align-items: center; }
+  header .right { margin-left: auto; display: flex; align-items: flex-end; gap: 8px; }
+  #accountBar, #standaloneTag { margin-left: 0; height: var(--ctl-h); align-items: center; }
+
+  /* next-step guide */
+  #stepBar { display: flex; align-items: center; gap: 16px; padding: 6px 16px; border-bottom: 1px solid var(--border); background: var(--panel); flex-wrap: wrap; }
+  #steps { display: flex; gap: 4px; align-items: center; list-style: none; margin: 0; padding: 0; }
+  #steps li button { height: var(--ctl-h-sm); background: transparent; color: var(--muted); border: 1px solid transparent; font-size: 12px; padding: 0 8px; border-radius: 13px; display: flex; align-items: center; gap: 6px; }
+  #steps li button .num { width: 18px; height: 18px; border-radius: 50%; border: 1px solid var(--border); display: inline-flex; align-items: center; justify-content: center; font-size: 10px; background: white; }
+  #steps li.done button { color: var(--ok); }
+  #steps li.done button .num { background: var(--ok); border-color: var(--ok); color: white; }
+  #steps li.current button { color: var(--accent); border-color: var(--accent); background: white; font-weight: 600; }
+  #steps li.current button .num { background: var(--accent); border-color: var(--accent); color: white; }
+  #steps li + li::before { content: ''; width: 10px; height: 1px; background: var(--border); display: inline-block; margin-right: 4px; vertical-align: middle; }
+  #steps li { display: flex; align-items: center; }
+  #nextStep { display: flex; align-items: center; gap: 10px; margin-left: auto; font-size: 12px; min-height: var(--ctl-h-sm); }
+  #nextStep .label { font-weight: 600; color: var(--accent); text-transform: uppercase; font-size: 10px; letter-spacing: 0.04em; }
+  #nextStepText { max-width: 560px; }
+
+  /* sidebar sections */
+  #sidebar { width: 260px; padding: 0; }
+  details.sec { border-bottom: 1px solid var(--border); }
+  details.sec > summary { list-style: none; cursor: pointer; padding: 10px 14px; font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.04em; color: var(--text); display: flex; align-items: center; gap: 8px; user-select: none; }
+  details.sec > summary::-webkit-details-marker { display: none; }
+  details.sec > summary::after { content: '\25B8'; margin-left: auto; color: var(--muted); transition: transform 0.1s; }
+  details.sec[open] > summary::after { transform: rotate(90deg); }
+  details.sec > summary .num { width: 18px; height: 18px; border-radius: 50%; background: var(--accent); color: white; display: inline-flex; align-items: center; justify-content: center; font-size: 10px; }
+  details.sec .sec-body { padding: 0 14px 14px; }
+  details.sec.flash > summary { background: #e6f1fb; }
+  .stack { display: flex; flex-direction: column; gap: 6px; }
+  .stack > button { width: 100%; }
+  .row-btns { align-items: center; }
+  .row-btns > button { flex: 1 1 auto; }
+  .sub { font-size: 11px; font-weight: 600; color: var(--muted); margin: 12px 0 6px; }
+  .palette-btn { height: auto !important; min-height: 34px; padding: 5px 10px; margin-bottom: 4px; text-align: left; line-height: 1.25; }
+  .palette-btn i { font-style: normal; width: 18px; text-align: center; flex-shrink: 0; }
+  .palette-btn span { display: flex; flex-direction: column; }
+  .palette-btn small { color: var(--muted); font-size: 10px; }
+  #addEquipmentSelect { width: 100%; }
+  #unplacedBlock[hidden] { display: none; }
+
+  /* canvas column + toolbar + empty state */
+  #canvasCol { flex: 1; display: flex; flex-direction: column; min-width: 0; }
+  #canvasToolbar { display: flex; align-items: center; gap: 6px; padding: 5px 10px; border-bottom: 1px solid var(--border); background: white; flex-wrap: wrap; }
+  #canvasToolbar .sep { width: 1px; height: 20px; background: var(--border); margin: 0 4px; }
+  #canvasToolbar .spacer { flex: 1; }
+  #canvasToolbar { flex-wrap: nowrap; overflow: hidden; }
+  #canvasToolbar > * { flex-shrink: 0; }
+  #scaleStatus { flex-shrink: 1 !important; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  #nextStepText { overflow: hidden; text-overflow: ellipsis; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; }
+  #canvasWrap { flex: 1; min-height: 0; }
+  #canvasCol, #sidebar, #resultsPanel { min-height: 0; }
+  header { flex-wrap: nowrap; overflow-x: auto; }
+  header .group, header .right { flex-shrink: 0; }
+  html, body { overflow: hidden; }
+  header, #topBarCollapsed, #stepBar, #animBar, #itemLogPanel, #vsmPanel { flex-shrink: 0; }
+  #emptyState { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; pointer-events: none; z-index: 4; }
+  #emptyState[hidden] { display: none; }
+  #emptyState .card { pointer-events: auto; background: white; border: 1px solid var(--border); border-radius: 12px; padding: 22px 26px; max-width: 440px; box-shadow: 0 4px 18px rgba(0,0,0,0.08); text-align: center; }
+  #emptyState h3 { margin: 0 0 6px; font-size: 16px; }
+  #emptyState p { margin: 0 0 14px; font-size: 13px; color: var(--muted); line-height: 1.5; }
+  #emptyState .stack { max-width: 280px; margin: 0 auto; }
+
+  /* right panel: checklist first */
+  #resultsPanel { padding: 0; }
+  #resultsPanel .panel-section { padding: 12px 14px; border-bottom: 1px solid var(--border); }
+  #resultsPanel h2 { margin-top: 0; }
+  #checklistHead { display: flex; align-items: center; gap: 8px; padding: 8px 10px; border-radius: 8px; font-size: 13px; font-weight: 600; margin-bottom: 8px; }
+  #checklistHead.ok { background: var(--ok-bg); color: var(--ok); }
+  #checklistHead.warn { background: var(--warn-bg); color: var(--warn); }
+  #checklistHead.err { background: var(--err-bg); color: var(--err); }
+  #checklistHead.info { background: #e6f1fb; color: var(--accent); }
+  #checklist { list-style: none; margin: 0; padding: 0; }
+  #checklist li { display: flex; gap: 8px; align-items: flex-start; font-size: 12px; line-height: 1.4; padding: 6px 4px; border-bottom: 1px solid #eeede8; }
+  #checklist li .ico { flex-shrink: 0; width: 16px; height: 16px; border-radius: 50%; font-size: 10px; font-weight: 700; display: inline-flex; align-items: center; justify-content: center; margin-top: 1px; }
+  #checklist li.err .ico { background: var(--err); color: white; }
+  #checklist li.warn .ico { background: #d79b1e; color: white; }
+  #checklist li.info .ico { background: var(--accent); color: white; }
+  #checklist li .txt { flex: 1; }
+  #checklist li button.go { height: 22px; padding: 0 8px; font-size: 11px; flex-shrink: 0; }
+  #modelCheck:empty { display: none; }
+  #modelCheck { margin-top: 8px; padding: 8px; background: var(--panel); border-radius: 6px; }
+  #modelCheck .hint { margin: 0; }
+
+  /* sample picker */
+  #modalBox.wide { width: min(860px, 94vw); }
+  .sample-group { margin-bottom: 14px; }
+  .sample-group h4 { margin: 0 0 2px; font-size: 13px; }
+  .sample-group .note { font-size: 11px; color: var(--muted); margin: 0 0 8px; }
+  .sample-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); gap: 8px; }
+  .sample-card { border: 1px solid var(--border); border-radius: 8px; padding: 10px; display: flex; flex-direction: column; gap: 6px; background: white; }
+  .sample-card:hover { border-color: var(--accent); }
+  .sample-card .t { font-weight: 600; font-size: 13px; display: flex; align-items: center; gap: 6px; }
+  .sample-card .d { font-size: 12px; color: var(--muted); line-height: 1.4; flex: 1; }
+  .sample-card .badge { background: var(--accent); color: white; }
+  .sample-card .row-btns { margin-top: 0; }
+
+  /* playback bar: one aligned row */
+  #animBar { gap: 8px !important; padding: 6px 16px !important; }
+  #animBar .field-inline input[type=range] { width: 140px; }
+
+  /* highlight of an element picked from the checklist */
+  @keyframes flashSel { 0%, 100% { opacity: 1; } 50% { opacity: 0.35; } }
+  .flash-el { animation: flashSel 0.4s ease 3; }
+</style>
+</head>
+<body>
+<div id="experimentalBanner" role="note">
+  <strong>EXPERIMENTAL</strong>
+  <span>This is a test version of the Warehouse Simulator. Features may change and saved models may be lost &mdash; keep your own copies, and don't store confidential data.</span>
+</div>
+<div id="topBarCollapsed">
+  <strong>Warehouse Simulator</strong>
+  <button class="secondary small" id="showTopBtn">&#9660; Show top panel</button>
+  <button class="small" id="collapsedRunBtn">&#9654; Run simulation</button>
+</div>
+<header>
+  <div class="brand"><h1>Warehouse Simulator</h1></div>
+
+  <div class="group" aria-label="Floor plan">
+    <button class="secondary" id="uploadLayoutBtn" data-file-for="fileInput" title="Optional: a picture or PDF of your floor plan to draw on">Floor plan&hellip;</button>
+    <input type="file" id="fileInput" accept="image/*,application/pdf" hidden />
+    <button class="secondary" id="calibrateBtn" title="Click two points on the floor plan and enter the real distance between them">Set scale</button>
+    <label class="field">Grid cell <input type="number" id="cellSize" value="5" min="0.1" step="any" style="width:64px" /></label>
+    <label class="field">Unit
+      <select id="unit"><option value="m">m</option><option value="ft">ft</option></select>
+    </label>
+  </div>
+
+  <div class="group" aria-label="Run settings">
+    <label class="field" title="How long one simulated run lasts">Run length <input type="number" id="timeUnits" value="480" min="1" step="any" style="width:76px" /></label>
+    <label class="field">Time unit
+      <select id="timeUnitLabel"><option value="minutes">minutes</option><option value="hours">hours</option><option value="days">days</option></select>
+    </label>
+    <label class="field" title="How many times the run is repeated with different random numbers; results are averaged">Repeats <input type="number" id="numSims" value="100" min="1" step="1" style="width:70px" /></label>
+    <label class="field" title="Leave empty for new random numbers each time; set a number to get the same results every time">Seed <input type="number" id="seed" step="1" style="width:88px" placeholder="random" /></label>
+    <button id="runBtn" class="primary-lg">&#9654; Run simulation</button>
+  </div>
+
+  <div class="right">
+    <div id="accountBar">
+      <span id="accountName" class="hint"></span>
+      <button class="secondary" id="signInBtn" title="Sign in to keep your models in the cloud">Sign in</button>
+      <button class="secondary" id="signOutBtn" style="display:none;">Sign out</button>
+      <button class="secondary" id="accountsSoonBtn" style="display:none;" title="Online accounts are being tested and are not live yet">Accounts (soon)</button>
+    </div>
+    <span id="standaloneTag" class="status-text">Standalone file &mdash; your work stays on this computer</span>
+    <button class="secondary" id="hideTopBtn" title="Hide this top panel to make more room for the canvas">&#9650; Hide</button>
+  </div>
+</header>
+
+<nav id="stepBar" aria-label="Steps">
+  <ol id="steps">
+    <li data-step="1"><button type="button"><span class="num">1</span>Start</button></li>
+    <li data-step="2"><button type="button"><span class="num">2</span>Build &amp; tweak</button></li>
+    <li data-step="3"><button type="button"><span class="num">3</span>Run</button></li>
+    <li data-step="4"><button type="button"><span class="num">4</span>Review &amp; compare</button></li>
+    <li data-step="5"><button type="button"><span class="num">5</span>Save &amp; share</button></li>
+  </ol>
+  <div id="nextStep">
+    <span class="label">Next step</span>
+    <span id="nextStepText">Open a sample warehouse to see how it works.</span>
+    <button class="small" id="nextStepBtn">Open a sample</button>
+  </div>
+</nav>
+
+<div id="animBar" style="display:none; border-bottom:1px solid var(--border); align-items:center;">
+  <button class="secondary small" id="animPlayBtn">▶ Play</button>
+  <button class="secondary small" id="animStopBtn">⏹ Stop</button>
+  <button class="secondary small" id="animResetBtn">⟲ Reset</button>
+  <label class="field-inline">Speed <input type="range" id="animSpeed" min="1" max="100" value="10" /></label>
+  <span id="animSpeedLabel" class="hint">10/s</span>
+  <label class="field-inline"><input type="checkbox" id="animLoop" style="width:auto;" /> Loop</label>
+  <button class="secondary small" id="itemLogToggle">Show item log</button>
+  <button class="secondary small" id="itemLogExportBtn">Download results workbook (Excel)</button>
+  <span id="animTimeLabel" class="hint" style="margin-left:auto;">t = 0</span>
+</div>
+<div id="itemLogPanel" style="display:none; max-height:280px; overflow-y:auto; padding:8px 20px; border-bottom:1px solid var(--border); font-size:11px;">
+</div>
+<main>
+  <div id="sidebar"><div class="panel-inner">
+    <details class="sec" id="secStart" open>
+      <summary><span class="num">1</span>Start</summary>
+      <div class="sec-body">
+        <div class="stack">
+          <button id="openSamplesBtn">Open a sample warehouse&hellip;</button>
+          <button class="secondary" id="openFileBtn" data-file-for="openAnyFileInput">Open a file (Excel or JSON)&hellip;</button>
+          <button class="secondary" id="newBlankBtn">Start a blank model</button>
+        </div>
+        <input type="file" id="openAnyFileInput" accept=".xlsx,.xlsm,.xls,.json,application/json" hidden />
+        <input type="file" id="importModelInput" accept=".json,application/json" hidden />
+        <input type="file" id="importXlsxInput" accept=".xlsx,.xlsm,.xls" hidden />
+        <label class="field-inline" style="margin-top:8px;"><input type="checkbox" id="xlsxRunAfter" checked style="width:auto;" /> Run as soon as a file is opened</label>
+        <p class="sub">Excel templates</p>
+        <p class="hint" style="margin:0;"><a href="templates/warehouse-model-template-BLANK.xlsx" download>Blank template</a> &middot; <a href="templates/warehouse-model-template-EXAMPLE.xlsx" download>Filled-in example</a><br>Fill one in, then use <i>Open a file</i>. A results workbook from this tool works as a template too.</p>
+        <select id="modelSelect" hidden><option value="">Choose a model…</option></select>
+        <details style="margin-top:10px;">
+          <summary class="hint" style="cursor:pointer;">Paste a model (JSON)</summary>
+          <textarea id="pasteJson" spellcheck="false" placeholder='Paste model JSON here, e.g. {"elements":[...]}' style="width:100%; height:100px; font-family:monospace; font-size:11px; margin-top:6px;"></textarea>
+          <div class="row-btns">
+            <button class="secondary small" id="pasteLoadBtn">Load</button>
+            <button class="small" id="pasteRunBtn">Load and run</button>
+          </div>
+        </details>
+      </div>
+    </details>
+
+    <details class="sec" id="secBuild" open>
+      <summary><span class="num">2</span>Build &amp; tweak</summary>
+      <div class="sec-body">
+        <p class="hint" style="margin-top:0;">Click to add a step. If an element is selected, the new one is placed after it and connected. Drag an element's dot onto another to connect them yourself.</p>
+        <button class="palette-btn secondary" data-type="Entrance" title="Where items arrive"><i>&#8594;</i><span>Entrance<small>Where items arrive</small></span></button>
+        <button class="palette-btn secondary" data-type="Buffer" title="A place where items wait: queue, dock, racking"><i>&#9635;</i><span>Buffer<small>Items wait here (queue, storage)</small></span></button>
+        <button class="palette-btn secondary" data-type="WorkStation" title="A step where work is done and takes time"><i>&#9881;</i><span>Work station<small>A step that takes time</small></span></button>
+        <button class="palette-btn secondary" data-type="Conveyor" title="Moves items between steps over time"><i>&#9654;</i><span>Conveyor<small>Moves items over time</small></span></button>
+        <button class="palette-btn secondary" data-type="DecisionPoint" title="Splits the flow by percentage"><i>&#8523;</i><span>Decision point<small>Splits the flow by %</small></span></button>
+        <button class="palette-btn secondary" data-type="Exit" title="Where items leave"><i>&#8677;</i><span>Exit<small>Where items leave</small></span></button>
+        <button class="palette-btn secondary" data-type="WorkerResource" title="People or vehicles that serve stations or carry items. Select a station first to assign it."><i>&#128694;</i><span>Worker / vehicle<small>Serves stations, carries items</small></span></button>
+        <label class="field" style="margin-top:8px;">Or add specific equipment
+          <select id="addEquipmentSelect"><option value="">Choose equipment…</option></select>
+        </label>
+        <div id="unplacedBlock" hidden>
+          <p class="sub" id="unplacedHeading">Unplaced (0)</p>
+          <div id="unplacedTray"></div>
+          <p class="hint">Drag these onto the canvas to place them.</p>
+        </div>
+        <details style="margin-top:10px;">
+          <summary class="hint" style="cursor:pointer;">Canvas tips</summary>
+          <p class="hint">Move several at once: drag a box around them on empty canvas (or Shift-click each one), then drag any one of them. Scroll the canvas: hold Space and drag, or drag with the middle mouse button. Right-click an element to duplicate or delete it.</p>
+        </details>
+      </div>
+    </details>
+
+    <details class="sec" id="secSelected" open>
+      <summary>Selected element</summary>
+      <div class="sec-body">
+        <div id="inspector"><p class="hint">Click an element on the canvas to edit it.</p></div>
+      </div>
+    </details>
+
+    <details class="sec" id="secSave">
+      <summary><span class="num">5</span>Save &amp; share</summary>
+      <div class="sec-body">
+        <div id="cloudComingSoon" style="display:none;">
+          <p class="sub" style="margin-top:0;">My cloud models</p>
+          <p class="hint"><b>Online accounts are being tested and are not live yet.</b> For now, save your work as Excel or JSON files with the buttons below, and open them again with <i>Open a file</i> (step 1).</p>
+        </div>
+        <div id="cloudSection" style="display:none;">
+          <p class="sub" style="margin-top:0;">My cloud models</p>
+          <div id="cloudSignedOut"><p class="hint">Sign in (top right) to keep your models in the cloud and open them from any computer.</p></div>
+          <div id="cloudSignedIn" style="display:none;">
+            <p class="hint" id="cloudCurrent">The canvas is not saved in the cloud yet.</p>
+            <div class="row-btns">
+              <button class="small" id="cloudSaveBtn">Save</button>
+              <button class="secondary small" id="cloudSaveAsBtn">Save as new&hellip;</button>
+              <button class="secondary small" id="cloudRefreshBtn">Refresh</button>
+            </div>
+            <div id="cloudList" style="margin-top:8px;"></div>
+          </div>
+        </div>
+        <p class="sub">Download to your computer</p>
+        <div class="stack">
+          <button class="secondary small" id="downloadJsonBtn">Model (JSON)</button>
+          <button class="secondary small" id="xlsxResultsBtn">Model + results (Excel)</button>
+          <button class="secondary small" id="downloadResultsJsonBtn">Results (JSON)</button>
+        </div>
+        <div class="row-btns" style="margin-top:6px;">
+          <button class="secondary small" id="pictureSvgBtn">Layout picture (SVG)</button>
+          <button class="secondary small" id="picturePngBtn">(PNG)</button>
+        </div>
+        <p class="hint" id="pictureNote">The picture shows each step where you placed it. After a run, it also shows that run's numbers.</p>
+        <details>
+          <summary class="hint" style="cursor:pointer;">View model JSON</summary>
+          <button class="secondary small" id="exportBtn" style="margin-top:6px;">Show JSON</button>
+          <textarea id="jsonOut" style="display:none;" spellcheck="false"></textarea>
+        </details>
+        <p class="hint" id="standaloneDownload"><a href="dist/warehouse-simulator.html" download="warehouse-simulator.html">Download the standalone simulator</a> &mdash; one file that runs from your computer with no account and no install. Load and save models as Excel or JSON files.</p>
+      </div>
+    </details>
+  </div></div>
+  <div class="resizer" id="leftResizer" title="Drag left or right to resize"></div>
+  <div id="canvasCol">
+    <div id="canvasToolbar">
+      <button class="secondary small" id="leftPanelToggleBtn">&#8592; Hide panel</button>
+      <span class="sep"></span>
+      <button class="secondary small" id="zoomOutBtn" title="Zoom out">&#8722;</button>
+      <span id="zoomLabel" class="hint" style="width:40px; text-align:center;">100%</span>
+      <button class="secondary small" id="zoomInBtn" title="Zoom in">&#43;</button>
+      <button class="secondary small" id="zoomResetBtn">Reset zoom</button>
+      <span class="sep"></span>
+      <button class="secondary small" id="toggleGridBtn">Grid on/off</button>
+      <button class="secondary small" id="manageCatalogBtn">Equipment catalog</button>
+      <span id="scaleStatus" class="hint" style="margin-left:6px;"></span>
+      <span class="spacer"></span>
+      <button class="secondary small" id="panelToggleBtn">Hide panel &#8594;</button>
+    </div>
+    <div id="canvasWrap">
+      <div id="emptyState" hidden>
+        <div class="card">
+          <h3>Let's model a warehouse</h3>
+          <p>The quickest way in is to open a sample, run it, then change it to fit your site. You can also start from your own Excel template.</p>
+          <div class="stack">
+            <button id="emptySamplesBtn">Open a sample warehouse&hellip;</button>
+            <button class="secondary" id="emptyFileBtn" data-file-for="openAnyFileInput">Open a file (Excel or JSON)&hellip;</button>
+            <button class="secondary" id="emptyBuildBtn">Build from scratch: add an Entrance</button>
+          </div>
+        </div>
+      </div>
+      <div id="stageZoomWrap">
+        <div id="stage"></div>
+      </div>
+    </div>
+  </div>
+  <div class="resizer" id="rightResizer" title="Drag left or right to resize"></div>
+  <div id="resultsPanel"><div class="panel-inner">
+    <div class="panel-section">
+      <h2>Checklist</h2>
+      <div id="checklistHead" class="info">Nothing on the canvas yet</div>
+      <ul id="checklist"></ul>
+      <div id="modelCheck"></div>
+    </div>
+    <div class="panel-section">
+      <h2>Compare with baseline</h2>
+      <div id="baselineStatus" class="hint">No baseline set. Set one to see how each change performs against it.</div>
+      <div class="row-btns">
+        <button class="secondary small" id="baselineFromCanvasBtn" title="Remember the model on the canvas now as the baseline">Use current model as baseline</button>
+        <button class="secondary small" id="baselineFileBtn" data-file-for="baselineFileInput">Baseline from file&hellip;</button>
+        <button class="secondary small" id="baselineClearBtn" style="display:none;">Clear</button>
+      </div>
+      <input type="file" id="baselineFileInput" accept=".json,application/json,.xlsx,.xlsm,.xls" hidden />
+      <div id="compareOut"></div>
+      <div class="row-btns" id="compareExportBtns" style="display:none;">
+        <button class="secondary small" id="compareXlsxBtn">Comparison (Excel)</button>
+        <button class="secondary small" id="compareJsonBtn">Comparison (JSON)</button>
+      </div>
+    </div>
+    <div class="panel-section" id="resultsSection">
+      <h2>Results</h2>
+      <div id="results"><p class="hint">Run the simulation to see results here.</p></div>
+      <h2 style="margin-top:12px;">Sanity checks</h2>
+      <div id="sanity"><p class="hint">Automatic checks on the run's numbers appear here.</p></div>
+    </div>
+  </div></div>
+</main>
+<div id="vsmPanel" class="collapsed">
+  <div id="vsmPanelHeader">
+    <strong>Value Stream Map</strong>
+    <button class="secondary small" id="vsmZoomOutBtn">&#8722;</button>
+    <span id="vsmZoomLabel" class="hint" style="width:40px; text-align:center;">100%</span>
+    <button class="secondary small" id="vsmZoomInBtn">&#43;</button>
+    <button class="secondary small" id="vsmZoomResetBtn">Reset zoom</button>
+    <button class="secondary small" id="vsmExportBtn">Download Excel</button>
+    <button class="secondary small" id="vsmCollapseBtn" style="margin-left:auto;">Show</button>
+  </div>
+  <div id="vsmScrollArea">
+    <div id="vsmZoomWrap">
+      <div id="valueStream"><p class="hint">Run a simulation to see the flow summarized here.</p></div>
+    </div>
+  </div>
+</div>
+
+<div id="modalOverlay">
+  <div id="modalBox"></div>
+</div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+<script src="config.js"></script>
+<script type="module" src="app.js"></script>
+<div id="statTooltip"></div>
+</body>
+</html>

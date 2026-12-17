@@ -1,0 +1,29 @@
+{
+  "meta": { "name": "Bank example (manual Example 1)" },
+  "control": { "timeUnits": 120, "numSimulations": 3000, "seed": 42 },
+  "resources": [],
+  "elements": [
+    {
+      "id": "door", "type": "Entrance", "name": "Door",
+      "arrival": { "interarrival": { "dist": "Exp", "params": [2] }, "numPerArrival": 1 },
+      "outputs": [ { "to": "line" } ]
+    },
+    {
+      "id": "line", "type": "Buffer", "name": "Line",
+      "capacity": 8, "initial": { "dist": "Fixed", "params": [0] },
+      "outputs": [ { "to": "teller", "groupSize": 1 } ],
+      "bufferTracking": true
+    },
+    {
+      "id": "teller", "type": "WorkStation", "name": "Teller",
+      "workingTime": { "dist": "Nor", "params": [2.4, 0.5] },
+      "outputs": [ { "to": "served", "numOut": 1 } ],
+      "resources": []
+    },
+    {
+      "id": "served", "type": "Buffer", "name": "Served Customers",
+      "capacity": "Unlimited", "initial": { "dist": "Fixed", "params": [0] },
+      "outputs": []
+    }
+  ]
+}

@@ -1,0 +1,17 @@
+{
+  "meta": { "name": "Phased arrivals: late-morning surge" },
+  "control": { "timeUnits": 300, "numSimulations": 1, "seed": 1 },
+  "resources": [],
+  "elements": [
+    { "id": "incoming", "type": "Entrance", "name": "Incoming",
+      "arrival": { "mode": "phased", "phases": [
+        { "from": 0,   "to": 100, "interarrival": { "dist": "Exp", "params": [10] }, "numPerArrival": 1 },
+        { "from": 100, "to": 150, "interarrival": { "dist": "Exp", "params": [2] },  "numPerArrival": 1 },
+        { "from": 150, "to": 300, "interarrival": { "dist": "Exp", "params": [8] },  "numPerArrival": 1 }
+      ]},
+      "outputs": [ { "to": "storage" } ] },
+    { "id": "storage", "type": "Buffer", "name": "Storage",
+      "capacity": "Unlimited", "initial": { "dist": "Fixed", "params": [0] },
+      "outputs": [], "bufferTracking": true }
+  ]
+}

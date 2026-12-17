@@ -1,0 +1,43 @@
+{
+  "meta": { "name": "Custom schedule example (manual Appendix 3)" },
+  "control": { "timeUnits": 1000, "numSimulations": 200, "seed": 5 },
+  "resources": [],
+  "elements": [
+    { "id": "door1", "type": "Entrance", "name": "Door 1",
+      "arrival": { "mode": "schedule", "schedule": [
+        { "time": 0, "quantity": 15 }, { "time": 100, "quantity": 20 }, { "time": 220, "quantity": 20 },
+        { "time": 310, "quantity": 15 }, { "time": 450, "quantity": 20 }, { "time": 520, "quantity": 15 },
+        { "time": 600, "quantity": 20 }, { "time": 720, "quantity": 25 }, { "time": 850, "quantity": 20 },
+        { "time": 950, "quantity": 10 }
+      ]},
+      "outputs": [ { "to": "rawmat" } ] },
+
+    { "id": "rawmat", "type": "Buffer", "name": "Raw Materials",
+      "capacity": "Unlimited", "initial": { "dist": "Fixed", "params": [0] },
+      "outputs": [ { "to": "ws1", "groupSize": 1 } ] },
+
+    { "id": "ws1", "type": "WorkStation", "name": "WS1",
+      "workingTime": { "dist": "Nor", "params": [5, 1] },
+      "outputs": [ { "to": "ws2", "numOut": 1 } ] },
+
+    { "id": "ws2", "type": "WorkStation", "name": "WS2",
+      "workingTime": { "dist": "Nor", "params": [5, 1] },
+      "outputs": [ { "to": "ws3", "numOut": 1 } ] },
+
+    { "id": "ws3", "type": "WorkStation", "name": "WS3",
+      "workingTime": { "dist": "Nor", "params": [5, 1] },
+      "outputs": [ { "to": "finishedgoods", "numOut": 1 } ] },
+
+    { "id": "finishedgoods", "type": "Buffer", "name": "Finished Goods",
+      "capacity": "Unlimited", "initial": { "dist": "Fixed", "params": [0] },
+      "outputs": [ { "to": "door2", "groupSize": 1 } ] },
+
+    { "id": "door2", "type": "Exit", "name": "Door 2",
+      "departure": { "mode": "schedule", "schedule": [
+        { "time": 80, "quantity": 10 }, { "time": 200, "quantity": 30 }, { "time": 350, "quantity": 25 },
+        { "time": 500, "quantity": 30 }, { "time": 650, "quantity": 25 }, { "time": 780, "quantity": 25 },
+        { "time": 850, "quantity": 20 }, { "time": 1000, "quantity": 15 }
+      ]}
+    }
+  ]
+}

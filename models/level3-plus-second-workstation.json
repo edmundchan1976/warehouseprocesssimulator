@@ -1,0 +1,24 @@
+{
+  "meta": { "name": "Level 3 (simplified): + second Work Station" },
+  "control": { "timeUnits": 99, "numSimulations": 1, "seed": 1 },
+  "resources": [],
+  "elements": [
+    { "id": "incoming", "type": "Entrance", "name": "Incoming",
+      "arrival": { "mode": "distribution", "interarrival": { "dist": "Fixed", "params": [5] }, "numPerArrival": 1 },
+      "outputs": [ { "to": "inqueue" } ] },
+    { "id": "inqueue", "type": "Buffer", "name": "InQueue",
+      "capacity": "Unlimited", "initial": { "dist": "Fixed", "params": [0] },
+      "outputs": [ { "to": "receiving", "groupSize": 1 } ] },
+    { "id": "receiving", "type": "WorkStation", "name": "Receiving",
+      "workingTime": { "dist": "Fixed", "params": [2] },
+      "outputs": [ { "to": "putaway", "numOut": 1 } ] },
+    { "id": "putaway", "type": "WorkStation", "name": "Putaway",
+      "workingTime": { "dist": "Fixed", "params": [2] },
+      "outputs": [ { "to": "storage", "numOut": 1 } ] },
+    { "id": "storage", "type": "Buffer", "name": "Storage",
+      "capacity": "Unlimited", "initial": { "dist": "Fixed", "params": [0] },
+      "outputs": [ { "to": "outgoing", "groupSize": 1 } ] },
+    { "id": "outgoing", "type": "Exit", "name": "Outgoing",
+      "departure": { "mode": "distribution", "interdeparture": { "dist": "Fixed", "params": [25] }, "numPerDeparture": 1 } }
+  ]
+}

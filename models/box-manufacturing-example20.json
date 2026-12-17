@@ -1,0 +1,46 @@
+{
+  "meta": { "name": "Box manufacturing (manual Example 20)" },
+  "control": { "timeUnits": 480, "numSimulations": 40, "seed": 99 },
+  "resources": [],
+  "elements": [
+    { "id": "woodsheets", "type": "Buffer", "name": "Wood Sheets",
+      "capacity": 100, "initial": { "dist": "Fixed", "params": [100] },
+      "outputs": [ { "to": "cutter", "groupSize": 1 } ] },
+
+    { "id": "cutter", "type": "WorkStation", "name": "Cutter",
+      "workingTime": { "dist": "Nor", "params": [10, 1] },
+      "outputs": [ { "to": "tbraw", "numOut": 4 }, { "to": "sraw", "numOut": 8 } ] },
+
+    { "id": "tbraw", "type": "Buffer", "name": "TB Raw",
+      "capacity": 10, "initial": { "dist": "Fixed", "params": [2] },
+      "outputs": [ { "to": "tbfinishing", "groupSize": 1 } ] },
+
+    { "id": "sraw", "type": "Buffer", "name": "S Raw",
+      "capacity": 20, "initial": { "dist": "Fixed", "params": [20] },
+      "outputs": [ { "to": "sfinishing", "groupSize": 1 } ] },
+
+    { "id": "tbfinishing", "type": "WorkStation", "name": "TB Finishing",
+      "workingTime": { "dist": "Nor", "params": [5, 1] },
+      "outputs": [ { "to": "tbfinished", "numOut": 1 } ] },
+
+    { "id": "sfinishing", "type": "WorkStation", "name": "S Finishing",
+      "workingTime": { "dist": "Nor", "params": [4, 1] },
+      "outputs": [ { "to": "sfinished", "numOut": 1 } ] },
+
+    { "id": "tbfinished", "type": "Buffer", "name": "TB Finished",
+      "capacity": 10, "initial": { "dist": "Fixed", "params": [8] },
+      "outputs": [ { "to": "boxassembly", "groupSize": 2 } ] },
+
+    { "id": "sfinished", "type": "Buffer", "name": "S Finished",
+      "capacity": 20, "initial": { "dist": "Fixed", "params": [0] },
+      "outputs": [ { "to": "boxassembly", "groupSize": 4 } ] },
+
+    { "id": "boxassembly", "type": "WorkStation", "name": "Box Assembly",
+      "workingTime": { "dist": "Nor", "params": [10, 2] },
+      "outputs": [ { "to": "finishedboxes", "numOut": 1 } ] },
+
+    { "id": "finishedboxes", "type": "Buffer", "name": "Finished Boxes",
+      "capacity": 500, "initial": { "dist": "Fixed", "params": [0] },
+      "outputs": [] }
+  ]
+}

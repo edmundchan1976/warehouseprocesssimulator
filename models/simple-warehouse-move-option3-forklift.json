@@ -1,0 +1,257 @@
+{
+  "meta": {
+    "name": "Simple warehouse + option 3: one forklift carries pallets dock-to-rack (60 m/min, 30 m)",
+    "unit": "m",
+    "gridCellSizeUnits": 15,
+    "timeUnitLabel": "minutes"
+  },
+  "control": {
+    "timeUnits": 480,
+    "numSimulations": 1,
+    "seed": 1
+  },
+  "resources": [],
+  "elements": [
+    {
+      "id": "inbound",
+      "type": "Entrance",
+      "name": "Inbound pallets",
+      "position": {
+        "row": 6,
+        "col": 0
+      },
+      "arrival": {
+        "mode": "distribution",
+        "interarrival": {
+          "dist": "Fixed",
+          "params": [
+            5
+          ]
+        },
+        "numPerArrival": 1
+      },
+      "outputs": [
+        {
+          "to": "dockqueue"
+        }
+      ]
+    },
+    {
+      "id": "dockqueue",
+      "type": "Buffer",
+      "name": "Dock queue",
+      "position": {
+        "row": 5,
+        "col": 0
+      },
+      "capacity": "Unlimited",
+      "initial": {
+        "dist": "Fixed",
+        "params": [
+          0
+        ]
+      },
+      "bufferTracking": true,
+      "outputs": [
+        {
+          "to": "receiving",
+          "groupSize": 1
+        }
+      ]
+    },
+    {
+      "id": "receiving",
+      "type": "WorkStation",
+      "name": "Receiving",
+      "position": {
+        "row": 4,
+        "col": 0
+      },
+      "workingTime": {
+        "dist": "Fixed",
+        "params": [
+          5
+        ]
+      },
+      "outputs": [
+        {
+          "to": "bay",
+          "numOut": 1
+        }
+      ]
+    },
+    {
+      "id": "bay",
+      "type": "Buffer",
+      "name": "Receiving bay",
+      "position": {
+        "row": 3,
+        "col": 0
+      },
+      "capacity": "Unlimited",
+      "initial": {
+        "dist": "Fixed",
+        "params": [
+          0
+        ]
+      },
+      "bufferTracking": true,
+      "outputs": [
+        {
+          "to": "rackside",
+          "groupSize": 1
+        }
+      ]
+    },
+    {
+      "id": "rackside",
+      "type": "Buffer",
+      "name": "Rack-side staging",
+      "position": {
+        "row": 1,
+        "col": 0
+      },
+      "capacity": "Unlimited",
+      "initial": {
+        "dist": "Fixed",
+        "params": [
+          0
+        ]
+      },
+      "bufferTracking": true,
+      "outputs": [
+        {
+          "to": "putaway",
+          "groupSize": 1
+        }
+      ]
+    },
+    {
+      "id": "putaway",
+      "type": "WorkStation",
+      "name": "Putaway",
+      "position": {
+        "row": 1,
+        "col": 1
+      },
+      "workingTime": {
+        "dist": "Fixed",
+        "params": [
+          5
+        ]
+      },
+      "outputs": [
+        {
+          "to": "storage",
+          "numOut": 1
+        }
+      ]
+    },
+    {
+      "id": "storage",
+      "type": "Buffer",
+      "name": "Storage (racking)",
+      "position": {
+        "row": 1,
+        "col": 4
+      },
+      "capacity": 200,
+      "initial": {
+        "dist": "Fixed",
+        "params": [
+          0
+        ]
+      },
+      "bufferTracking": true,
+      "outputs": [
+        {
+          "to": "picking",
+          "groupSize": 1
+        }
+      ]
+    },
+    {
+      "id": "picking",
+      "type": "WorkStation",
+      "name": "Picking",
+      "position": {
+        "row": 3,
+        "col": 8
+      },
+      "workingTime": {
+        "dist": "Fixed",
+        "params": [
+          5
+        ]
+      },
+      "outputs": [
+        {
+          "to": "packing",
+          "numOut": 1
+        }
+      ]
+    },
+    {
+      "id": "packing",
+      "type": "WorkStation",
+      "name": "Packing",
+      "position": {
+        "row": 4,
+        "col": 8
+      },
+      "workingTime": {
+        "dist": "Fixed",
+        "params": [
+          5
+        ]
+      },
+      "outputs": [
+        {
+          "to": "staging",
+          "numOut": 1
+        }
+      ]
+    },
+    {
+      "id": "staging",
+      "type": "Buffer",
+      "name": "Staging (outbound)",
+      "position": {
+        "row": 5,
+        "col": 8
+      },
+      "capacity": "Unlimited",
+      "initial": {
+        "dist": "Fixed",
+        "params": [
+          0
+        ]
+      },
+      "bufferTracking": true,
+      "outputs": []
+    },
+    {
+      "id": "forklift",
+      "type": "WorkerResource",
+      "name": "Forklift",
+      "position": {
+        "row": 3,
+        "col": 1
+      },
+      "count": 1,
+      "speed": 60,
+      "carryCapacity": 1,
+      "serviceTime": {
+        "dist": "Fixed",
+        "params": [
+          1
+        ]
+      },
+      "destinations": [
+        {
+          "to": "bay"
+        }
+      ]
+    }
+  ]
+}

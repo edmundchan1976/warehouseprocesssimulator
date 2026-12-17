@@ -1,0 +1,7 @@
+# Cloud data from server.js: user accounts and models. Never commit.
+data/
+node_modules/
+vendor/
+.DS_Store
+Thumbs.db
+dist/

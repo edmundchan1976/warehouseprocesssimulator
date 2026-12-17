@@ -1,0 +1,12 @@
+import { readFileSync } from 'fs';
+let fail = 0;
+const check = (l, c) => { console.log(`${c ? 'PASS' : 'FAIL'}: ${l}`); if (!c) fail++; };
+const h = readFileSync(new URL('../index.html', import.meta.url), 'utf8');
+const a = readFileSync(new URL('../app.js', import.meta.url), 'utf8');
+check('VSM panel starts collapsed', /<div id="vsmPanel" class="collapsed">/.test(h));
+check('VSM button starts as "Show"', /id="vsmCollapseBtn"[^>]*>Show</.test(h));
+check('left and right resizers exist', h.includes('id="leftResizer"') && h.includes('id="rightResizer"'));
+check('panel contents are wrapped for text scaling', (h.match(/class="panel-inner"/g) || []).length === 2);
+check('resizing uses horizontal movement only', a.includes('e.clientX') && !/setupPanelResizer[\s\S]{0,1200}clientY/.test(a));
+check('div tags balanced', (h.match(/<div/g) || []).length === (h.match(/<\/div>/g) || []).length);
+process.exit(fail ? 1 : 0);

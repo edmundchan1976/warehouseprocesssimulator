@@ -1,0 +1,54 @@
+{
+  "meta": { "name": "Cross-trained worker (manual Example 10)" },
+  "control": { "timeUnits": 180, "numSimulations": 50, "seed": 7 },
+  "resources": [ { "name": "CT Worker", "count": 1 } ],
+  "elements": [
+    { "id": "carArrivals", "type": "Entrance", "name": "Car Arrivals",
+      "arrival": { "mode": "distribution", "interarrival": { "dist": "Exp", "params": [2.3] }, "numPerArrival": 1 },
+      "outputs": [ { "to": "outsideOrderLine" } ] },
+
+    { "id": "outsideOrderLine", "type": "Buffer", "name": "Outside Order Line",
+      "capacity": 5, "initial": { "dist": "Fixed", "params": [1] },
+      "outputs": [ { "to": "carOrder", "groupSize": 1 } ] },
+
+    { "id": "carOrder", "type": "WorkStation", "name": "Car Order",
+      "workingTime": { "dist": "Exp", "params": [2] },
+      "outputs": [ { "to": "payPickupLine", "numOut": 1 } ] },
+
+    { "id": "payPickupLine", "type": "Buffer", "name": "Pay/Pickup Line",
+      "capacity": 2, "initial": { "dist": "Fixed", "params": [1] },
+      "outputs": [ { "to": "payPickup", "groupSize": 1 } ] },
+
+    { "id": "payPickup", "type": "WorkStation", "name": "Pay/Pickup",
+      "workingTime": { "dist": "Exp", "params": [1.5] },
+      "outputs": [ { "to": "servedCars", "numOut": 1 } ],
+      "resources": [ { "name": "CT Worker", "qty": 1 } ] },
+
+    { "id": "servedCars", "type": "Buffer", "name": "Served Cars",
+      "capacity": "Unlimited", "initial": { "dist": "Fixed", "params": [0] }, "outputs": [] },
+
+    { "id": "walkinArrivals", "type": "Entrance", "name": "Walk-in Arrivals",
+      "arrival": { "mode": "distribution", "interarrival": { "dist": "Exp", "params": [2] }, "numPerArrival": 1 },
+      "outputs": [ { "to": "insideLine" } ] },
+
+    { "id": "insideLine", "type": "Buffer", "name": "Inside Line",
+      "capacity": 15, "initial": { "dist": "Fixed", "params": [2] },
+      "outputs": [ { "to": "cashier1", "groupSize": 1 }, { "to": "cashier2", "groupSize": 1 }, { "to": "cashier3", "groupSize": 1 } ] },
+
+    { "id": "cashier1", "type": "WorkStation", "name": "Cashier 1",
+      "workingTime": { "dist": "Nor", "params": [4.1, 0.5] },
+      "outputs": [ { "to": "servedWalkins", "numOut": 1 } ] },
+
+    { "id": "cashier2", "type": "WorkStation", "name": "Cashier 2",
+      "workingTime": { "dist": "Nor", "params": [4.1, 0.5] },
+      "outputs": [ { "to": "servedWalkins", "numOut": 1 } ] },
+
+    { "id": "cashier3", "type": "WorkStation", "name": "Cashier 3",
+      "workingTime": { "dist": "Nor", "params": [4.1, 0.5] },
+      "outputs": [ { "to": "servedWalkins", "numOut": 1 } ],
+      "resources": [ { "name": "CT Worker", "qty": 1 } ] },
+
+    { "id": "servedWalkins", "type": "Buffer", "name": "Served Walk-ins",
+      "capacity": "Unlimited", "initial": { "dist": "Fixed", "params": [0] }, "outputs": [] }
+  ]
+}

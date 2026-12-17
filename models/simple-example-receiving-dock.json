@@ -1,0 +1,21 @@
+{
+  "meta": { "name": "Simple example: receiving dock" },
+  "control": { "timeUnits": 100, "numSimulations": 1, "seed": 1 },
+  "resources": [],
+  "elements": [
+    { "id": "in", "type": "Entrance", "name": "Incoming",
+      "arrival": { "mode": "distribution", "interarrival": { "dist": "Fixed", "params": [4] }, "numPerArrival": 1 },
+      "outputs": [ { "to": "queue" } ] },
+    { "id": "queue", "type": "Buffer", "name": "Queue",
+      "capacity": "Unlimited", "initial": { "dist": "Fixed", "params": [0] },
+      "outputs": [ { "to": "putaway", "groupSize": 1 } ] },
+    { "id": "putaway", "type": "WorkStation", "name": "Putaway",
+      "workingTime": { "dist": "Fixed", "params": [3] },
+      "outputs": [ { "to": "storage", "numOut": 1 } ] },
+    { "id": "storage", "type": "Buffer", "name": "Storage",
+      "capacity": "Unlimited", "initial": { "dist": "Fixed", "params": [0] },
+      "outputs": [ { "to": "out", "groupSize": 1 } ] },
+    { "id": "out", "type": "Exit", "name": "Outgoing",
+      "departure": { "mode": "distribution", "interdeparture": { "dist": "Fixed", "params": [6] }, "numPerDeparture": 1 } }
+  ]
+}
